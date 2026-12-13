@@ -9,10 +9,11 @@ jobs:
   test:
     name: PostgreSQL ${{ matrix.postgresql-version }}
     runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.postgresql-version == 20 }}
     strategy:
       fail-fast: false
       matrix:
-        postgresql-version: [14, 15, 16, 17, 18, 19]
+        postgresql-version: [14, 15, 16, 17, 18, 19, 20]
 
     container:
       image: pgxn/pgxn-tools
@@ -41,10 +42,11 @@ jobs:
     name: Crash sweep on PostgreSQL ${{ matrix.postgresql-version }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    continue-on-error: ${{ matrix.postgresql-version == 20 }}
     strategy:
       fail-fast: false
       matrix:
-        postgresql-version: [14, 15, 16, 17, 18, 19]
+        postgresql-version: [14, 15, 16, 17, 18, 19, 20]
 
     container:
       image: pgxn/pgxn-tools
@@ -70,8 +72,12 @@ jobs:
           set -eu
           ver=$($PGBIN/pg_config --version | awk '{print $2}')
           echo "server version: $ver"
-          curl -sSfLo /tmp/pg.tar.gz \
-            "https://ftp.postgresql.org/pub/source/v${ver}/postgresql-${ver}.tar.gz"
+          if [ "${ver#*devel}" != "$ver" ]; then
+            url="https://ftp.postgresql.org/pub/snapshot/dev/postgresql-snapshot.tar.gz"
+          else
+            url="https://ftp.postgresql.org/pub/source/v${ver}/postgresql-${ver}.tar.gz"
+          fi
+          curl -sSfLo /tmp/pg.tar.gz "$url"
           tar xzf /tmp/pg.tar.gz -C /tmp "postgresql-${ver}/src/test/regress"
           echo "REGRESS_DIR=/tmp/postgresql-${ver}/src/test/regress" >> "$GITHUB_ENV"
 
